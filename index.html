@@ -325,7 +325,7 @@
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtn" style="font-size: 15px; padding: 15px 10px;">
                     获取手机号
                 </button>
-                <p class="text-tertiary" style="margin-top: 16px;">点击后获取手机号，有效期 300 秒</p>
+                <p class="text-tertiary" style="margin-top: 16px;">点击后获取手机号，有效期 <span id="ttlTextInit">300</span> 秒</p>
             </div>
 
             <div id="phoneBox" class="hidden">
@@ -356,7 +356,7 @@
             </div>
 
             <div id="timeoutBox" class="hidden">
-                <div class="status-text status-warning">⏰ 手机号已过期（300秒未收到验证码）</div>
+                <div class="status-text status-warning">⏰ 手机号已过期（<span id="ttlTextTimeout">300</span>秒未收到验证码）</div>
                 <p class="text-tertiary" style="margin-top: 8px;">号码已自动释放，请重新获取新号码</p>
                 
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top: 16px;">
@@ -421,9 +421,8 @@
             'use strict';
 
             const API_BASE = '/api/order';
-            const TIMEOUT_SEC = 300; // 300 秒
             const POLL_INTERVAL = 3000; // 3 秒轮询
-            const MAX_RETRIES = 100; // 300秒 / 3秒 = 100次
+            let currentTtl = 300; // 默认 300 秒，将被动态覆盖
 
             let currentOid = null;
             let currentSid = '24085';
@@ -443,6 +442,18 @@
             const codeOverlay = $('codeOverlay');
             const cmPhone = $('cmPhone');
             const cmCode = $('cmCode');
+
+            // 动态更新 TTL 相关文字
+            function updateTtlText(ttl) {
+                if (!ttl) return;
+                const sec = parseInt(ttl);
+                if (isNaN(sec) || sec <= 0) return;
+                currentTtl = sec;
+                const initText = document.getElementById('ttlTextInit');
+                const timeoutText = document.getElementById('ttlTextTimeout');
+                if (initText) initText.textContent = sec;
+                if (timeoutText) timeoutText.textContent = sec;
+            }
 
             function showCodeModal(phone, code) {
                 if (hasShownCodeModal) return;
@@ -610,7 +621,8 @@
                 showCodeModal(phone || currentPhone, code);
             }
 
-            function handleExpired(phone) {
+            function handleExpired(phone, ttl) {
+                if (ttl) updateTtlText(ttl);
                 isOrderExpired = true;
                 stopAllTimers();
                 enableGetButtons();
@@ -633,7 +645,9 @@
 
                     try {
                         const statusData = await apiCall('status');
-                        if (statusData.status === 'expired') { handleExpired(statusData.phone); return; }
+                        if (statusData.ttl) updateTtlText(statusData.ttl);
+
+                        if (statusData.status === 'expired') { handleExpired(statusData.phone, statusData.ttl); return; }
                         if (statusData.status === 'released' || statusData.status === 'invalid') {
                             isOrderLocked = true; stopAllTimers(); showUI('locked'); return;
                         }
@@ -643,13 +657,16 @@
                         }
                         if (statusData.status === 'active') {
                             const sms = await apiCall('getSMS');
-                            if (sms.status === 'expired') { handleExpired(sms.phone); return; }
+                            if (sms.ttl) updateTtlText(sms.ttl);
+                            if (sms.status === 'expired') { handleExpired(sms.phone, sms.ttl); return; }
                             if (sms.code) {
                                 handleGotCode(statusData.phone, sms.code); 
                                 return;
                             }
                         }
-                        if (pollAttempts >= MAX_RETRIES) {
+                        
+                        const maxRetries = Math.ceil(currentTtl / (POLL_INTERVAL / 1000));
+                        if (pollAttempts >= maxRetries) {
                             stopAllTimers(); enableGetButtons(); showUI('timeout');
                             setStatus('验证码等待超时，请尝试重新获取', 'warning');
                         }
@@ -675,6 +692,7 @@
 
                 try {
                     const data = await apiCall('getPhone');
+                    if (data.ttl) updateTtlText(data.ttl);
 
                     if (data.status === 'done') {
                         handleGotCode(data.phone, data.code);
@@ -742,12 +760,14 @@
                 if (!currentOid) return;
                 try {
                     const data = await apiCall('status');
+                    if (data.ttl) updateTtlText(data.ttl);
+
                     if (data.status === 'invalid' || data.status === 'released') {
                         isOrderLocked = true; stopAllTimers(); showUI('locked'); return;
                     }
                     if (data.status === 'expired') {
                         currentPhone = data.phone; 
-                        handleExpired(data.phone);
+                        handleExpired(data.phone, data.ttl);
                         return;
                     }
                     if ((data.status === 'done' || data.status === 'active') && data.code) {
