@@ -250,7 +250,8 @@ export async function onRequest(context) {
           ascription: cfg.ascription || '',
           paragraph: cfg.paragraph || '',
           exclude: cfg.exclude || '',
-          uid: cfg.uid || ''
+          uid: cfg.uid || '',
+          customNotice: cfg.customNotice || ''  // 修复：返回公告
         });
       }
 
@@ -262,6 +263,7 @@ export async function onRequest(context) {
         const newParagraph = url.searchParams.get('paragraph') || '';
         const newExclude = url.searchParams.get('exclude') || '';
         const newUid = url.searchParams.get('uid') || '';
+        const newCustomNotice = url.searchParams.get('customNotice');
 
         const existing = await getConfig('__api_config__') || {};
 
@@ -286,7 +288,9 @@ export async function onRequest(context) {
           ascription: newAscription,
           paragraph: newParagraph,
           exclude: newExclude,
-          uid: newUid
+          uid: newUid,
+          // 修复：保存公告，如果传入了就更新，否则保留原有的
+          customNotice: newCustomNotice !== null ? newCustomNotice : (existing.customNotice || '')
         };
 
         await putConfig('__api_config__', newConfig);
@@ -417,7 +421,7 @@ export async function onRequest(context) {
         const isp        = url.searchParams.get('isp')        || '';
         const province   = url.searchParams.get('Province')   || '';
         const uid        = url.searchParams.get('uid')        || '';
-        const ttl        = url.searchParams.get('ttl')        || '300'; // 接收自定义秒数
+        const ttl        = url.searchParams.get('ttl')        || '300';
 
         const createdAt = Date.now();
         const newOrder = {
@@ -596,7 +600,7 @@ export async function onRequest(context) {
       case 'status': {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ status: 'invalid', phone: null, expire: null, code: null });
-        
+
         const ttlSec = (order.filters && order.filters.ttl) ? parseInt(order.filters.ttl) : 300;
 
         if (order.expire && order.status === 'active' && Date.now() >= order.expire) {
@@ -729,7 +733,7 @@ export async function onRequest(context) {
       case 'getSMS': {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ error: '订单不存在' }, 404);
-        
+
         const ttlSec = (order.filters && order.filters.ttl) ? parseInt(order.filters.ttl) : 300;
 
         if (order.status === 'active' && order.expire && Date.now() >= order.expire) {
