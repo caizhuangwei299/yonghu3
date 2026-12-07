@@ -1,11 +1,7 @@
 // ============ 全局常量 ============
-const PHONE_TTL_MS = 300 * 1000;  // 手机号有效期：300 秒
+const DEFAULT_PHONE_TTL_MS = 300 * 1000;  // 默认手机号有效期：300 秒
 
 // ============ 订单号格式校验 ============
-// 兼容新旧两种长度：
-//   旧订单：HZ + 12 位（14 位）
-//   新订单：HZ + 8 位（10 位）
-// 统一放宽为 HZ 开头 + 6~20 位大写字母/数字，大小写不敏感
 const OID_PATTERN = /^HZ[A-Z0-9]{6,20}$/i;
 function isValidOid(value) {
   return typeof value === 'string' && OID_PATTERN.test(value);
@@ -43,7 +39,6 @@ export async function onRequest(context) {
   const action = url.searchParams.get('action');
   const oid = url.searchParams.get('oid');
 
-  // 【改动】统一校验 oid 格式，拒绝非法订单号（防止异常数据写入 D1）
   if (oid && !isValidOid(oid)) {
     return jsonResponse({ error: '订单ID格式不正确' }, 400);
   }
@@ -52,7 +47,6 @@ export async function onRequest(context) {
     const DB = env.DB;
     if (!DB) throw new Error('严重错误：D1 数据库 (DB) 未绑定');
 
-    // ===== 配置读写工具（替代 __api_config__ / __token_data__）=====
     async function getConfig(key) {
       const row = await DB.prepare('SELECT value FROM kv_store WHERE key = ?').bind(key).first();
       return row ? JSON.parse(row.value) : null;
@@ -84,7 +78,6 @@ export async function onRequest(context) {
 
     const HAOZHU = { server: 'api.haozhuma.com', user: apiUser, pass: apiPass, sid };
 
-    // ===== 订单读写 =====
     async function getOrder(oid) {
       const row = await DB.prepare('SELECT * FROM orders WHERE oid = ?').bind(oid).first();
       if (!row) return null;
@@ -135,7 +128,6 @@ export async function onRequest(context) {
       ).run();
     }
 
-    // ===== 手机池 =====
     async function getPool() {
       const { results } = await DB.prepare('SELECT * FROM phone_pool').all();
       return results.map(r => ({
@@ -146,7 +138,6 @@ export async function onRequest(context) {
       }));
     }
 
-    // ===== 卡密 =====
     async function getCards() {
       const { results } = await DB.prepare('SELECT * FROM cards').all();
       return results.map(r => ({
@@ -160,7 +151,6 @@ export async function onRequest(context) {
       }));
     }
 
-    // ===== 活跃订单索引 =====
     async function updateActiveIndex(oid, phone, expire) {
       await DB.prepare(
         'INSERT INTO active_orders (oid, phone, expire) VALUES (?, ?, ?) ' +
@@ -171,20 +161,15 @@ export async function onRequest(context) {
       await DB.prepare('DELETE FROM active_orders WHERE oid = ?').bind(oid).run();
     }
 
-    // ===== 日志 =====
     async function addLog(phone, oid, action) {
       if (action !== 'sms_received') return;
       await DB.batch([
-        DB.prepare(
-          'INSERT INTO phone_logs (phone, oid, action, time) VALUES (?, ?, ?, ?)'
-        ).bind(phone, oid, action, new Date().toISOString()),
-        DB.prepare(
-          'DELETE FROM phone_logs WHERE id NOT IN (SELECT id FROM phone_logs ORDER BY id DESC LIMIT 100)'
-        )
+        DB.prepare('INSERT INTO phone_logs (phone, oid, action, time) VALUES (?, ?, ?, ?)')
+          .bind(phone, oid, action, new Date().toISOString()),
+        DB.prepare('DELETE FROM phone_logs WHERE id NOT IN (SELECT id FROM phone_logs ORDER BY id DESC LIMIT 100)')
       ]);
     }
 
-    // ===== 卡密生成 =====
     function generateCardKey() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const segment = () => {
@@ -195,7 +180,6 @@ export async function onRequest(context) {
       return `HZ-${segment()}-${segment()}`;
     }
 
-    // ===== Token =====
     async function getValidToken() {
       if (!HAOZHU.user || !HAOZHU.pass) throw new Error('未配置接码平台账号密码');
 
@@ -226,7 +210,6 @@ export async function onRequest(context) {
       return tokenStr;
     }
 
-    // ===== 释放订单号码 =====
     async function releaseOrderPhone(order, oid) {
       if (!order || !order.phone) return;
       if (order.fromPool) {
@@ -256,7 +239,6 @@ export async function onRequest(context) {
       return { success: true };
     }
 
-    // ===== 业务分发 =====
     switch (action) {
       case 'getApiConfig': {
         const cfg = await getConfig('__api_config__') || {};
@@ -360,7 +342,6 @@ export async function onRequest(context) {
         const cursorStr = url.searchParams.get('cursor') || null;
         const limit = Math.min(parseInt(url.searchParams.get('limit')) || 100, 200);
 
-        // 游标格式：`createdAt:oid`（复合游标，避免同一毫秒内翻页丢数据）
         let cursor = null;
         if (cursorStr) {
           const idx = cursorStr.indexOf(':');
@@ -410,7 +391,6 @@ export async function onRequest(context) {
       }
 
       case 'rebuildOrderIndex': {
-        // D1 模式不再需要 JSON 索引，保留接口以兼容前端
         return jsonResponse({ success: true, total: 0, message: 'D1 模式无需重建索引' });
       }
 
@@ -437,6 +417,7 @@ export async function onRequest(context) {
         const isp        = url.searchParams.get('isp')        || '';
         const province   = url.searchParams.get('Province')   || '';
         const uid        = url.searchParams.get('uid')        || '';
+        const ttl        = url.searchParams.get('ttl')        || '300'; // 接收自定义秒数
 
         const createdAt = Date.now();
         const newOrder = {
@@ -446,7 +427,7 @@ export async function onRequest(context) {
           phone: null, expire: null, code: null,
           fromPool: false,
           createdAt,
-          filters: { ascription, paragraph, exclude, isp, province, uid }
+          filters: { ascription, paragraph, exclude, isp, province, uid, ttl }
         };
 
         await saveOrder(oid, newOrder);
@@ -580,7 +561,6 @@ export async function onRequest(context) {
           }
           stmts.push(DB.prepare("UPDATE phone_pool SET status = 'available', oid = NULL, expire = NULL WHERE phone = ?").bind(row.phone));
         }
-        // 分批执行，避免单次 batch 语句过多
         for (let i = 0; i < stmts.length; i += 100) {
           await DB.batch(stmts.slice(i, i + 100));
         }
@@ -616,14 +596,17 @@ export async function onRequest(context) {
       case 'status': {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ status: 'invalid', phone: null, expire: null, code: null });
+        
+        const ttlSec = (order.filters && order.filters.ttl) ? parseInt(order.filters.ttl) : 300;
+
         if (order.expire && order.status === 'active' && Date.now() >= order.expire) {
           await releaseOrderPhone(order, oid);
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', phone: null, expire: null, code: null });
+          return jsonResponse({ status: 'expired', phone: null, expire: null, code: null, ttl: ttlSec });
         }
-        return jsonResponse(order);
+        return jsonResponse({ ...order, ttl: ttlSec });
       }
 
       case 'getPhone': {
@@ -632,13 +615,16 @@ export async function onRequest(context) {
         if (order.status === 'done') return jsonResponse({ error: '订单已完成' }, 403);
         if (order.status === 'released') return jsonResponse({ error: '订单已被管理员释放' }, 403);
 
+        const ttlSec = (order.filters && order.filters.ttl) ? parseInt(order.filters.ttl) : 300;
+        const customTtlMs = ttlSec * 1000;
+
         if (order.status === 'expired') {
           order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
           await saveOrder(oid, order);
         }
 
         if (order.status === 'active' && order.expire && Date.now() < order.expire) {
-          return jsonResponse({ phone: order.phone, expire: order.expire });
+          return jsonResponse({ phone: order.phone, expire: order.expire, ttl: ttlSec });
         }
 
         if (order.status === 'active' && order.expire && Date.now() >= order.expire) {
@@ -663,20 +649,19 @@ export async function onRequest(context) {
           if (phoneData.code == 0) {
             const realPhone = phoneData.phone || phoneData.Phone || phoneData.mobile || order.assignedPhone;
             order.phone = realPhone;
-            order.expire = Date.now() + PHONE_TTL_MS;
+            order.expire = Date.now() + customTtlMs;
             order.status = 'active';
             order.code = null;
             order.fromPool = false;
             order.phoneAssignedAt = Date.now();
             await saveOrder(oid, order);
             await updateActiveIndex(oid, realPhone, order.expire);
-            return jsonResponse({ phone: realPhone, expire: order.expire });
+            return jsonResponse({ phone: realPhone, expire: order.expire, ttl: ttlSec });
           }
           return jsonResponse({ error: '获取指定手机号失败：' + (phoneData.msg || '平台无该号或已被占用') }, 400);
         }
 
-        // 原子占用池中号码，避免并发下多个订单抢到同一号码
-        const expire = Date.now() + PHONE_TTL_MS;
+        const expire = Date.now() + customTtlMs;
         const pickedRes = await DB.prepare(`
           UPDATE phone_pool SET status = 'in_use', oid = ?, expire = ?
           WHERE phone = (SELECT phone FROM phone_pool WHERE status = 'available' ORDER BY RANDOM() LIMIT 1)
@@ -699,10 +684,9 @@ export async function onRequest(context) {
           order.phoneAssignedAt = Date.now();
           await saveOrder(oid, order);
           await updateActiveIndex(oid, phone, expire);
-          return jsonResponse({ phone, expire });
+          return jsonResponse({ phone, expire, ttl: ttlSec });
         }
 
-        // 池中无可用号码，走平台取号
         const f = order.filters || {};
         let apiUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}`;
         if (f.ascription) apiUrl += `&ascription=${encodeURIComponent(f.ascription)}`;
@@ -717,14 +701,14 @@ export async function onRequest(context) {
         if (phoneData.code == 0) {
           const phone = phoneData.phone || phoneData.Phone || phoneData.mobile;
           order.phone = phone;
-          order.expire = Date.now() + PHONE_TTL_MS;
+          order.expire = Date.now() + customTtlMs;
           order.status = 'active';
           order.code = null;
           order.fromPool = false;
           order.phoneAssignedAt = Date.now();
           await saveOrder(oid, order);
           await updateActiveIndex(oid, phone, order.expire);
-          return jsonResponse({ phone, expire: order.expire });
+          return jsonResponse({ phone, expire: order.expire, ttl: ttlSec });
         }
         return jsonResponse({ error: phoneData.msg || '取号失败' }, 500);
       }
@@ -745,17 +729,19 @@ export async function onRequest(context) {
       case 'getSMS': {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ error: '订单不存在' }, 404);
+        
+        const ttlSec = (order.filters && order.filters.ttl) ? parseInt(order.filters.ttl) : 300;
 
         if (order.status === 'active' && order.expire && Date.now() >= order.expire) {
           await releaseOrderPhone(order, oid);
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', code: null });
+          return jsonResponse({ status: 'expired', code: null, ttl: ttlSec });
         }
 
         if (!order.phone) return jsonResponse({ error: '订单不存在' }, 404);
-        if (order.status !== 'active') return jsonResponse({ status: order.status, code: order.code || null });
+        if (order.status !== 'active') return jsonResponse({ status: order.status, code: order.code || null, ttl: ttlSec });
 
         const tokenStr = await getValidToken();
         const orderSid = order.sid || HAOZHU.sid;
@@ -773,11 +759,11 @@ export async function onRequest(context) {
                 DB.prepare('DELETE FROM active_orders WHERE oid = ?').bind(oid)
               ]);
               await addLog(order.phone, oid, 'sms_received');
-              return jsonResponse({ code: match[1], status: 'done' });
+              return jsonResponse({ code: match[1], status: 'done', ttl: ttlSec });
             }
           }
         }
-        return jsonResponse({ code: null, status: 'active' });
+        return jsonResponse({ code: null, status: 'active', ttl: ttlSec });
       }
 
       case 'setPhone': {
