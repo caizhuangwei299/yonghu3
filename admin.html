@@ -286,6 +286,12 @@
                 <div class="ios-card-header" style="margin-bottom: 10px;">
                     <span class="ios-card-title"><span class="emoji">📱</span> 订单创建</span>
                 </div>
+                
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label>有效时间（秒）</label>
+                    <input type="number" id="customTtl" min="30" max="3600" value="300" placeholder="默认 300 秒">
+                </div>
+
                 <button class="btn btn-primary btn-block" onclick="createSingleOrder()">创建新订单</button>
                 <div class="form-group" style="margin-top: 10px; margin-bottom: 10px;">
                     <label>批量创建</label>
@@ -409,7 +415,6 @@
             const adminBox = document.getElementById('adminBox');
             const toastEl = document.getElementById('toast');
 
-            // 已移除登录密码：直接以管理员身份进入
             window.currentMode = 'admin';
 
             let toastTimer = null;
@@ -605,7 +610,6 @@
                     showToast('⏳ 正在发布公告...');
                     const cfg = collectConfig();
                     const stored = getStoredConfig();
-                    // 自动从缓存补全 API 账号密码，防止因为没填导致保存报错
                     if (!cfg.apiUser && stored.apiUser) cfg.apiUser = stored.apiUser;
                     if (!cfg.apiPass && stored.apiPass) cfg.apiPass = stored.apiPass;
                     
@@ -626,19 +630,29 @@
                 };
 
                 async function createOrderAndGetLink(specifiedPhone = null) {
+                    const ttlInput = document.getElementById('customTtl');
+                    const customTtl = parseInt(ttlInput ? ttlInput.value : 300) || 300;
+                    if (customTtl < 30 || customTtl > 3600) {
+                        throw new Error('有效时间必须在 30 到 3600 秒之间');
+                    }
+
                     const oid = 'HZ'
                         + Date.now().toString(36).toUpperCase().slice(-4)
                         + Math.random().toString(36).substring(2, 6).toUpperCase();
                     const curCfg = getStoredConfig();
-                    let apiUrl = `${API_BASE}?action=createOrder&oid=${oid}&sid=${curCfg.sid}`;
-                    if (specifiedPhone) { apiUrl += `&phone=${encodeURIComponent(specifiedPhone)}`; } 
-                    else {
+                    
+                    let apiUrl = `${API_BASE}?action=createOrder&oid=${oid}&sid=${curCfg.sid}&ttl=${customTtl}`;
+                    if (specifiedPhone) { 
+                        apiUrl += `&phone=${encodeURIComponent(specifiedPhone)}`; 
+                    } else {
                         if (curCfg.ascription) apiUrl += `&ascription=${encodeURIComponent(curCfg.ascription)}`;
                         if (curCfg.paragraph) apiUrl += `&paragraph=${encodeURIComponent(curCfg.paragraph)}`;
                         if (curCfg.exclude) apiUrl += `&exclude=${encodeURIComponent(curCfg.exclude)}`;
                         if (curCfg.uid) apiUrl += `&uid=${encodeURIComponent(curCfg.uid)}`;
                     }
-                    const resp = await fetch(apiUrl); const data = await resp.json();
+                    
+                    const resp = await fetch(apiUrl); 
+                    const data = await resp.json();
                     if (!data.success) throw new Error(data.error || '创建订单失败');
                     return location.origin + '/' + oid;
                 }
@@ -655,16 +669,25 @@
                     const count = parseInt(document.getElementById('batchCount').value) || 5;
                     if (count < 1 || count > 50) { showToast('⚠️ 数量需在 1–50 之间'); return; }
                     showToast('⏳ 正在批量创建...');
-                    try { const promises = Array.from({ length: count }, () => createOrderAndGetLink()); const links = await Promise.all(promises); showOrderResult(`✅ 已创建 ${count} 个订单`, links.join('\n')); showToast('✅ 批量创建成功'); } 
-                    catch(e) { showToast('⚠️ 批量创建出现错误：' + e.message); }
+                    try { 
+                        const promises = Array.from({ length: count }, () => createOrderAndGetLink()); 
+                        const links = await Promise.all(promises); 
+                        showOrderResult(`✅ 已创建 ${count} 个订单`, links.join('\n')); 
+                        showToast('✅ 批量创建成功'); 
+                    } catch(e) { showToast('⚠️ 批量创建出现错误：' + e.message); }
                 };
 
                 window.createCustomPhoneOrder = async function() {
                     const phoneInput = document.getElementById('customOrderPhone');
                     const phone = phoneInput.value.trim();
                     if (!phone) { showToast('⚠️ 请输入指定手机号'); return; }
-                    try { const link = await createOrderAndGetLink(phone); showOrderResult(`✅ 指定号码 [${phone}] 订单已创建`, link); phoneInput.value = ''; showToast('✅ 指定号码订单已创建'); window.recordLoaded = false; } 
-                    catch(e) { showToast('⚠️ ' + e.message); }
+                    try { 
+                        const link = await createOrderAndGetLink(phone); 
+                        showOrderResult(`✅ 指定号码 [${phone}] 订单已创建`, link); 
+                        phoneInput.value = ''; 
+                        showToast('✅ 指定号码订单已创建'); 
+                        window.recordLoaded = false; 
+                    } catch(e) { showToast('⚠️ ' + e.message); }
                 };
 
                 window.lockOrder = async function(oid) {
@@ -862,7 +885,6 @@
                 };
             }
 
-            // 直接初始化，无需登录
             initAdmin();
             setTimeout(() => window.fetchBalance(true), 500);
         })();
