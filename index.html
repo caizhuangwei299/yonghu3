@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>自动发货 - 获取手机号</title>
-    <style>
+<html data-page-node-id="3rn45DAWaUCvBQKj2NHglx" lang="zh-CN"><head data-page-node-id="336q3qWHfzzl0tjeUymyZ3">
+    <meta data-page-node-id="l6Okg2Ovbg4iXWrIuGMxrs" charset="UTF-8">
+    <meta data-page-node-id="nRah4pIizcEFVA9vAPz8IG" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title data-page-node-id="HVWuLkcdwekipuIelKZJXc" data-pnid-children="KWyJszgJ7OvNvM9p2JVIEB">自动发货 - 获取手机号</title>
+    <style data-page-node-id="GD0TyLKje5IHYyplaGlGQo" data-pnid-children="IZuDUbj34Lf7SjeK93qEIO">
         :root {
             --bg-gradient: linear-gradient(135deg, #e8f0fe 0%, #fde8f0 50%, #e2f0ff 100%);
             --card-bg: rgba(255, 255, 255, 0.65);
@@ -71,7 +70,19 @@
         }
         .header .logo .emoji { font-size: 32px; }
         .header .subtitle { color: var(--text-tertiary); font-size: 15px; margin-top: 4px; font-weight: 400; }
-        .header .order-id { font-size: 13px; color: var(--text-quaternary); margin-top: 6px; font-weight: 400; letter-spacing: 0.5px; }
+        .header .order-id {
+            font-size: 13px; color: var(--text-quaternary); margin-top: 6px;
+            font-weight: 400; letter-spacing: 0.5px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            padding: 4px 12px; border-radius: 999px;
+            cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+            transition: all var(--transition);
+        }
+        .header .order-id::after { content: '⧉'; font-size: 14px; opacity: 0.65; }
+        .header .order-id:hover { color: var(--primary); background: rgba(0, 122, 255, 0.08); }
+        .header .order-id:active { transform: scale(0.96); }
+        .header .order-id.copied { color: #1D8B3C; background: rgba(52, 199, 89, 0.12); }
+        .header .order-id.copied::after { content: '✓'; opacity: 1; }
 
         .btn {
             display: inline-flex;
@@ -290,133 +301,133 @@
         }
     </style>
 </head>
-<body>
+<body data-page-node-id="uVLGNfu3DNStgr7GlbzSHN">
 
-    <div class="container" id="mainContainer">
-        <div id="noOrderView">
-            <div class="header">
-                <div class="logo"><span class="emoji">⚡</span> 自动发货</div>
-                <div class="subtitle">获取手机号与验证码</div>
+    <div data-page-node-id="grDUCbKV6thxTngsJZt4Id" class="container" id="mainContainer">
+        <div data-page-node-id="e9739hcDtv0yncb1Bi0igA" id="noOrderView">
+            <div data-page-node-id="HmGd0XHEsI7J8f0jOJSVed" class="header">
+                <div data-page-node-id="4EdXZs6uMBMgbLERLF5Vuz" class="logo"> 自动发货</div>
+                <div data-page-node-id="SFSolexTbXlPHEntWgp8ro" class="subtitle">获取手机号与验证码</div>
             </div>
-            <div class="status-text status-warning" style="margin-top: 20px;">⚠️ 请使用卖家提供的专属链接访问</div>
-            <p class="text-tertiary" style="margin-top: 16px;">链接由卖家创建，每个链接仅可使用一次</p>
+            <div data-page-node-id="O4MGl657AYy85fRY7pYTYy" class="status-text status-warning" style="margin-top:20px">⚠️ 请使用卖家提供的专属链接访问</div>
+            <p data-page-node-id="vbTI3KoagTtRT8FCdmX3Cr" class="text-tertiary" style="margin-top:16px">链接由卖家创建，每个链接仅可使用一次</p>
         </div>
 
-        <div id="orderView" class="hidden">
-            <div class="header">
-                <div class="logo"><span class="emoji">📱</span> 获取验证码</div>
-                <div class="order-id" id="orderIdDisplay"></div>
+        <div data-page-node-id="oXXfbqgdXBUZbQAaEsCiNX" id="orderView" class="hidden">
+            <div data-page-node-id="vjMLJIdFl6dl546GXzoKB5" class="header">
+                <div data-page-node-id="qLikX5KzOguAXBlO6nFLvM" class="logo"><span data-page-node-id="l59mnka5gf4OV67AqHB94K" class="emoji">📱</span> 获取验证码</div>
+                <div data-page-node-id="96L1tV5NAbt5Z1psT8IBGI" class="order-id" id="orderIdDisplay" onclick="copyOrderId()" title="点击复制订单号"></div>
             </div>
 
-            <div id="customNoticeBox" class="custom-notice-box hidden"></div>
+            <div data-page-node-id="P1AnP8VFdWiiAVbf2pNN1a" id="customNoticeBox" class="custom-notice-box hidden"></div>
 
-            <div id="lockedBox" class="hidden">
-                <div class="locked-banner">
-                    <span class="icon">🔒</span>
-                    <div class="title">此链接已失效</div>
-                    <div class="desc">该订单已结束或已被管理员释放</div>
+            <div data-page-node-id="IUDitoL14uae11Y0EfKGLW" id="lockedBox" class="hidden">
+                <div data-page-node-id="mbfthFLIlEJdExQxaR9V5r" class="locked-banner">
+                    <span data-page-node-id="u8QnmYIseFoYkIbDGK2FpD" class="icon">🔒</span>
+                    <div data-page-node-id="vGLI3aHubnbX2N0ma5v2kP" class="title">此链接已失效</div>
+                    <div data-page-node-id="bVymj3OGdZkfYqWmwSRHYn" class="desc">该订单已结束或已被管理员释放</div>
                 </div>
-                <button class="btn btn-secondary" onclick="location.reload()">🔄 刷新页面</button>
+                <button data-page-node-id="GhwDPvW30XS3xZ11MyySpw" class="btn btn-secondary" onclick="location.reload()">🔄 刷新页面</button>
             </div>
 
-            <div id="statusBox"></div>
+            <div data-page-node-id="fqtjeEdno9m6LsVDjwrWRo" id="statusBox"></div>
 
-            <div id="initBox">
-                <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtn" style="font-size: 15px; padding: 15px 10px;">
+            <div data-page-node-id="fGWAcy2daprKXlTUSAcbYl" id="initBox">
+                <button data-page-node-id="9AMaDIkYlHlINA326aDiaV" class="btn btn-primary" onclick="getPhone()" id="getPhoneBtn" style="font-size:15px;padding:15px 10px">
                     获取手机号
                 </button>
-                <p class="text-tertiary" style="margin-top: 16px;">点击后获取手机号，有效期 <span id="ttlTextInit">300</span> 秒</p>
+                <p data-page-node-id="zkOkEnifUQlZtGCtO9k6Ic" class="text-tertiary" style="margin-top:16px">点击后获取手机号，有效期 <span data-page-node-id="n17z3ysgdK1TiFACIYPgvn" id="ttlTextInit">300</span> 秒</p>
             </div>
 
-            <div id="phoneBox" class="hidden">
-                <div class="info-card">
-                    <div class="label">手机号码</div>
-                    <div class="phone-number" id="phoneDisplay">---</div>
+            <div data-page-node-id="FuyauQGxAcKcvQaEmwXbDS" id="phoneBox" class="hidden">
+                <div data-page-node-id="hYUJtN4V8W7ctW3wXwkHjw" class="info-card">
+                    <div data-page-node-id="zrztpKjaAUW2AaGs9VNOuA" class="label">手机号码</div>
+                    <div data-page-node-id="fMihmEzWcmFj5xCQ0zDwsZ" class="phone-number" id="phoneDisplay">---</div>
                 </div>
-                <button class="btn-copy" onclick="copyPhone()">复制手机号</button>
+                <button data-page-node-id="BC64f3y9eRjhft6GVW4gKV" class="btn-copy" onclick="copyPhone()">复制手机号</button>
 
-                <div style="margin-top: 16px; padding: 16px 12px; background: rgba(255, 255, 255, 0.5); border-radius: var(--radius-sm); border: 1px solid var(--separator); text-align: center;">
-                    <span style="color: var(--text-primary); font-weight: 600; font-size: 15px; letter-spacing: 0.3px;">
+                <div data-page-node-id="OaOH109HCLsBhCCN8V93iC" style="margin-top:16px;padding:16px 12px;background:rgba(255,255,255,0.5);border-radius:var(--radius-sm);border:1px solid var(--separator);text-align:center">
+                    <span data-page-node-id="DUqqE4FINZ9lgFxSOPwIGR" style="color:var(--text-primary);font-weight:600;font-size:15px;letter-spacing:0.3px">
                         复制手机号到应用获取验证码
                     </span>
                 </div>
 
-                <div style="display: none !important;">
-                    <div id="countdownDisplay" class="hidden">300s</div>
-                    <div class="polling-indicator" id="pollingIndicator">
-                        <span class="polling-dot"></span>
-                        <span>正在轮询验证码...</span>
-                        <span class="poll-count" id="pollCount"></span>
+                <div data-page-node-id="h2O7gPWFcxW8CHdYysl1Ut" style="display:none !important">
+                    <div data-page-node-id="6poUwKAOURKjtsiCA5K408" id="countdownDisplay" class="hidden">300s</div>
+                    <div data-page-node-id="TT2pXkZLUuvaVTHwrxGPhY" class="polling-indicator" id="pollingIndicator">
+                        <span data-page-node-id="E973OBlbGUWeCKVOwpUBjF" class="polling-dot"></span>
+                        <span data-page-node-id="AN0BEBO9LaOwOC8MBmwZ1b">正在轮询验证码...</span>
+                        <span data-page-node-id="LrCvbwsDest4WI9reHVbM4" class="poll-count" id="pollCount"></span>
                     </div>
                 </div>
 
-                <button class="btn btn-secondary" onclick="releasePhone()" id="releaseBtn" disabled style="margin-top: 20px;">
+                <button data-page-node-id="3QKJI4bQZvhH6wUiuEW1yi" class="btn btn-secondary" onclick="releasePhone()" id="releaseBtn" disabled="" style="margin-top:20px">
                     释放手机号，重新获取（300秒后可操作）
                 </button>
             </div>
 
-            <div id="timeoutBox" class="hidden">
-                <div class="status-text status-warning">⏰ 手机号已过期（<span id="ttlTextTimeout">300</span>秒未收到验证码）</div>
-                <p class="text-tertiary" style="margin-top: 8px;">号码已自动释放，请重新获取新号码</p>
+            <div data-page-node-id="1orH8Bnfyh1oK8x93o6utJ" id="timeoutBox" class="hidden">
+                <div data-page-node-id="vCupWBURpeMKSGDkDCcpFM" class="status-text status-warning">⏰ 手机号已过期（<span data-page-node-id="tbFCynAegAP6uznZaBbXau" id="ttlTextTimeout">300</span>秒未收到验证码）</div>
+                <p data-page-node-id="0sXMWFBuq7KjdUSENZ5ThO" class="text-tertiary" style="margin-top:8px">号码已自动释放，请重新获取新号码</p>
                 
-                <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top: 16px;">
+                <button data-page-node-id="hanmTgrvG3o9Wigb24rGuq" class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top:16px">
                     获取新号码
                 </button>
             </div>
 
-            <div id="doneBox" class="hidden">
-                <div class="compact-card">
-                    <div class="compact-row">
-                        <div class="compact-col">
-                            <div class="label">手机号</div>
-                            <div class="compact-phone" id="phoneDisplayDone">---</div>
+            <div data-page-node-id="APbJt9PHbS6LtU02N2EOe4" id="doneBox" class="hidden">
+                <div data-page-node-id="kKMunEm41otDgjz5riGV8g" class="compact-card">
+                    <div data-page-node-id="fhxJ7G4PViCzRIEkVOQQ6p" class="compact-row">
+                        <div data-page-node-id="jlE4gWXisn5AHIOzQK7iWO" class="compact-col">
+                            <div data-page-node-id="ciHSHDjYbkZwSTEbcJQTnc" class="label">手机号</div>
+                            <div data-page-node-id="64xTKZ2ZrLCR75cw1vY2CN" class="compact-phone" id="phoneDisplayDone">---</div>
                         </div>
-                        <div class="compact-col">
-                            <div class="label">验证码</div>
-                            <div class="compact-code" id="codeDisplay">---</div>
+                        <div data-page-node-id="r0I8ONYvBd2MnLyZW0tSM0" class="compact-col">
+                            <div data-page-node-id="xzTUhtjkrZRDdlW72jEiOx" class="label">验证码</div>
+                            <div data-page-node-id="qPAFdJFrx2UgsscL1JvmvN" class="compact-code" id="codeDisplay">---</div>
                         </div>
                     </div>
-                    <div class="compact-copy-row">
-                        <button class="btn-copy" onclick="copyPhone()">📋 复制手机号</button>
-                        <button class="btn-copy" onclick="copyCode()">📋 复制验证码</button>
+                    <div data-page-node-id="iBsRe4dDTVC1P0qALo7G1l" class="compact-copy-row">
+                        <button data-page-node-id="zcxVGB7GZAlq6TYfmsxaYV" class="btn-copy" onclick="copyPhone()">📋 复制手机号</button>
+                        <button data-page-node-id="wV1WQi9ulK7n5McQKwUY3z" class="btn-copy" onclick="copyCode()">📋 复制验证码</button>
                     </div>
                 </div>
-                <p class="text-tertiary" id="doneTip" style="margin-top: 16px; color: var(--danger); font-weight: 600;">🔒 此订单已完成，链接永久失效。</p>
+                <p data-page-node-id="5Odkdq5klPJ0bive9FggKp" class="text-tertiary" id="doneTip" style="margin-top:16px;color:var(--danger);font-weight:600">🔒 此订单已完成，链接永久失效。</p>
             </div>
 
-            <div id="errorBox" class="hidden">
-                <div class="status-text status-error" id="errorMessage"></div>
-                <button class="btn btn-secondary" onclick="location.reload()" style="margin-top: 16px;">🔄 重试</button>
+            <div data-page-node-id="Wz3oInvhsv0AFN6UqlNPJF" id="errorBox" class="hidden">
+                <div data-page-node-id="GzFVEQ4Yu0E1fSDuH01dwq" class="status-text status-error" id="errorMessage"></div>
+                <button data-page-node-id="IxjyZmRa6iAB3nIvlzLe6F" class="btn btn-secondary" onclick="location.reload()" style="margin-top:16px">🔄 重试</button>
             </div>
         </div>
     </div>
 
-    <div class="code-overlay hidden" id="codeOverlay">
-        <div class="code-modal">
-            <div class="code-modal-icon">🎉</div>
-            <div class="code-modal-title">验证码已收到</div>
-            <div class="code-modal-sub">请立即复制以下信息</div>
-            <div class="cm-grid">
-                <div class="cm-box">
-                    <div class="cm-label">手机号</div>
-                    <div class="cm-value" id="cmPhone">---</div>
-                    <button class="cm-copy-btn" onclick="copyModalPhone(this)">复制手机号</button>
+    <div data-page-node-id="uMS5ot90ZIOAgZfo2uN7KF" class="code-overlay hidden" id="codeOverlay">
+        <div data-page-node-id="C6htGO9Yw5eY1oZhIKRdAz" class="code-modal">
+            <div data-page-node-id="hiY2lsddNDuzcPDgTxn8Or" class="code-modal-icon">🎉</div>
+            <div data-page-node-id="9IdOJw9qdo09XbGJIIvvsf" class="code-modal-title">验证码已收到</div>
+            <div data-page-node-id="oJQotovVktftovYMzMOKDt" class="code-modal-sub">请立即复制以下信息</div>
+            <div data-page-node-id="F98xGlLsSwExQdTt7i7XG1" class="cm-grid">
+                <div data-page-node-id="Y88bg5LB809MTx9l7DgRfL" class="cm-box">
+                    <div data-page-node-id="W15bwFk3d7wflbDRHNFsXe" class="cm-label">手机号</div>
+                    <div data-page-node-id="mmo3GLgjSDrfPmoahZvZjT" class="cm-value" id="cmPhone">---</div>
+                    <button data-page-node-id="aVHgFoWGON2TtVEHBHZHu7" class="cm-copy-btn" onclick="copyModalPhone(this)">复制手机号</button>
                 </div>
-                <div class="cm-box">
-                    <div class="cm-label">验证码</div>
-                    <div class="cm-value cm-code-val" id="cmCode">---</div>
-                    <button class="cm-copy-btn" onclick="copyModalCode(this)">复制验证码</button>
+                <div data-page-node-id="lnzRvkcRXxtM5uM8IPiMNX" class="cm-box">
+                    <div data-page-node-id="gf7fQIX3L1wPTHoXTDAovN" class="cm-label">验证码</div>
+                    <div data-page-node-id="nlZITkoCUy4WNeW2losv0W" class="cm-value cm-code-val" id="cmCode">---</div>
+                    <button data-page-node-id="JYIvfZ0jYyesDiPgj3C1aB" class="cm-copy-btn" onclick="copyModalCode(this)">复制验证码</button>
                 </div>
             </div>
-            <div class="code-warning">
-                <span class="cw-icon">⚠️</span>
+            <div data-page-node-id="PZDShH42F3D0J0nLiMUmEa" class="code-warning">
+                <span data-page-node-id="y4Lsiv65F6j52iAmTZ6z0Z" class="cw-icon">⚠️</span>
                 验证码仅供本人使用，请勿分享给他人
             </div>
-            <button class="btn btn-primary" onclick="closeCodeModal()">我已复制，知道了</button>
+            <button data-page-node-id="u9P9m95SwIyXhsdU2ssk3F" class="btn btn-primary" onclick="closeCodeModal()">我已复制，知道了</button>
         </div>
     </div>
 
-    <script>
+    <script data-page-node-id="uQNSoLAiWQzGXLmFD6I0qq" data-pnid-children="tdCHBGC8LZFU4tVFuWmcrO">
         (function() {
             'use strict';
 
@@ -571,6 +582,11 @@
                 const code = pureCode || extractNumbers($('codeDisplay').textContent);
                 if (!code) return;
                 copyText(code);
+            };
+
+            window.copyOrderId = function() {
+                if (!currentOid) return;
+                copyText(currentOid, $('orderIdDisplay'), '订单号: ' + currentOid);
             };
 
             async function apiCall(action, params = {}) {
@@ -823,5 +839,5 @@
             })();
         })();
     </script>
-</body>
-</html>
+
+</body></html>
